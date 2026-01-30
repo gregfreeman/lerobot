@@ -194,9 +194,9 @@ class DynamixelMotorsBus(MotorsBus):
         for motor, calibration in calibration_dict.items():
             self.write("Homing_Offset", motor, calibration.homing_offset)
             # Min/Max Position Limits only accept 0-4095 and are not used in Extended Position Mode.
-            # Clamp values to valid range to avoid errors when calibrating in extended position mode.
-            range_min = max(0, min(4095, calibration.range_min))
-            range_max = max(0, min(4095, calibration.range_max))
+            # Use modulo to unroll multi-turn positions back into valid range.
+            range_min = calibration.range_min % 4096
+            range_max = calibration.range_max % 4096
             self.write("Min_Position_Limit", motor, range_min)
             self.write("Max_Position_Limit", motor, range_max)
 
@@ -238,16 +238,13 @@ class DynamixelMotorsBus(MotorsBus):
     def _get_half_turn_homings(self, positions: dict[NameOrID, Value]) -> dict[NameOrID, Value]:
         """
         On Dynamixel Motors:
-        Present_Position = Actual_Position - Homing_Offset
-
-        To center position at half-turn (2048 for 12-bit):
-        Homing_Offset = Actual_Position - 2048
+        Present_Position = Actual_Position + Homing_Offset
         """
         half_turn_homings = {}
         for motor, pos in positions.items():
             model = self._get_motor_model(motor)
             max_res = self.model_resolution_table[model] - 1
-            half_turn_homings[motor] = pos - int(max_res / 2)
+            half_turn_homings[motor] = int(max_res / 2) - pos
 
         return half_turn_homings
 
