@@ -65,7 +65,7 @@ from lerobot.processor import (
     RobotAction,
     RobotObservation,
     RobotProcessorPipeline,
-    make_default_processors,
+    make_velocity_limited_processors,
 )
 from lerobot.robots import (  # noqa: F401
     Robot,
@@ -114,6 +114,9 @@ class TeleoperateConfig:
     display_port: int | None = None
     # Whether to  display compressed images in Rerun
     display_compressed_images: bool = False
+    # Velocity limiting: max position change per control step (in normalized units)
+    # At 60Hz with [-100, 100] range, max_delta=5.0 means max 300 units/sec
+    max_delta: float = 5.0
 
 
 def teleop_loop(
@@ -209,7 +212,10 @@ def teleoperate(cfg: TeleoperateConfig):
 
     teleop = make_teleoperator_from_config(cfg.teleop)
     robot = make_robot_from_config(cfg.robot)
-    teleop_action_processor, robot_action_processor, robot_observation_processor = make_default_processors()
+    teleop_action_processor, robot_action_processor, robot_observation_processor = make_velocity_limited_processors(
+        max_delta=cfg.max_delta,
+        exclude_keys={"gripper"},  # Allow gripper to move freely
+    )
 
     teleop.connect()
     robot.connect()

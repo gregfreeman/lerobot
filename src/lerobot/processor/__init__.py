@@ -35,7 +35,10 @@ from .factory import (
     make_default_robot_action_processor,
     make_default_robot_observation_processor,
     make_default_teleop_action_processor,
+    make_velocity_limited_processors,
+    make_velocity_limited_robot_action_processor,
 )
+from .velocity_limit_processor import VelocityLimitProcessorStep
 from .gym_action_processor import (
     Numpy2TorchActionProcessorStep,
     Torch2NumpyActionProcessorStep,
@@ -97,6 +100,8 @@ __all__ = [
     "make_default_teleop_action_processor",
     "make_default_robot_action_processor",
     "make_default_robot_observation_processor",
+    "make_velocity_limited_processors",
+    "make_velocity_limited_robot_action_processor",
     "MapDeltaActionToRobotActionStep",
     "MapTensorToDeltaActionDictStep",
     "NormalizerProcessorStep",
@@ -128,4 +133,5 @@ __all__ = [
     "TruncatedProcessorStep",
     "UnnormalizerProcessorStep",
     "VanillaObservationProcessorStep",
+    "VelocityLimitProcessorStep",
 ]
