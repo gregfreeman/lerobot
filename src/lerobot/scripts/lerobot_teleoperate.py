@@ -119,6 +119,20 @@ class TeleoperateConfig:
     max_delta: float = 5.0
 
 
+def _set_leds(obj, state: int, motors: str | list[str] | None = None) -> None:
+    """Write LED register on a robot/teleop that has a Dynamixel bus. Silently skips if not applicable."""
+    bus = getattr(obj, "bus", None)
+    if bus is None or not hasattr(bus, "write"):
+        return
+    motor_list = list(bus.motors) if motors is None else ([motors] if isinstance(motors, str) else motors)
+    for motor in motor_list:
+        if motor in bus.motors:
+            try:
+                bus.write("LED", motor, state)
+            except Exception:
+                pass
+
+
 def teleop_loop(
     teleop: Teleoperator,
     robot: Robot,
@@ -219,6 +233,8 @@ def teleoperate(cfg: TeleoperateConfig):
 
     teleop.connect()
     robot.connect()
+    _set_leds(robot, 1)           # follower: all motors LED on when torque enabled
+    _set_leds(teleop, 1, "gripper")  # leader: gripper LED on when torque enabled
 
     try:
         teleop_loop(
@@ -233,8 +249,11 @@ def teleoperate(cfg: TeleoperateConfig):
             display_compressed_images=display_compressed_images,
         )
     except KeyboardInterrupt:
+        logging.info("KeyboardInterrupt — received signal to stop teleoperation loop.")
         pass
     finally:
+        _set_leds(robot, 0)           # follower: all motors LED off when torque disabled
+        _set_leds(teleop, 0, "gripper")  # leader: gripper LED off when torque disabled
         if cfg.display_data:
             rr.rerun_shutdown()
         teleop.disconnect()
